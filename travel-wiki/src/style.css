@@ -341,3 +341,14 @@ body {
 .account-card p:not(:empty) {
   margin-top: 0.875rem;
 }
+
+.account-form .btn-primary {
+  width: 100%;
+  margin-top: 0.5rem;
+  border-radius: 8px;
+  background-color: var(--primary);
+}
+
+.account-form .btn-primary:hover {
+  background-color: var(--primary-hover);
+}

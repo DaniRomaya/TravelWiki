@@ -45,7 +45,7 @@ export default function AccountPage({ createAccount = false }) {
             />
           </label>
 
-          <button type="submit">{title}</button>
+          <button type="submit" className="btn btn-primary">{title}</button>
         </form>
 
         <p role="status">{message}</p>
