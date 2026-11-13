@@ -1,13 +1,42 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { supabase } from "../supabaseClient.js";
 
 export default function AccountPage({ createAccount = false }) {
+  const navigate = useNavigate();
   const [message, setMessage] = useState("");
+  const [signingIn, setSigningIn] = useState(false);
   const title = createAccount ? "Create account" : "Log in";
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
-    setMessage("This form is a preview.");
+
+    if (createAccount) {
+      setMessage("This form is a preview.");
+      return;
+    }
+
+    const form = new FormData(event.currentTarget);
+    setMessage("");
+    setSigningIn(true);
+
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: form.get("email").trim(),
+        password: form.get("password"),
+      });
+
+      if (error) {
+        setMessage(error.message);
+        return;
+      }
+
+      navigate("/", { replace: true });
+    } catch {
+      setMessage("Could not log in. Try again.");
+    } finally {
+      setSigningIn(false);
+    }
   }
 
   return (
@@ -23,6 +52,7 @@ export default function AccountPage({ createAccount = false }) {
                 Username
                 <input name="username" autoComplete="username" required />
               </label>
+
               <label>
                 Date of birth
                 <input name="birth_date" type="date" autoComplete="bday" required />
@@ -45,7 +75,9 @@ export default function AccountPage({ createAccount = false }) {
             />
           </label>
 
-          <button type="submit" className="btn btn-primary">{title}</button>
+          <button type="submit" className="btn btn-primary" disabled={signingIn}>
+            {signingIn ? "Logging in..." : title}
+          </button>
         </form>
 
         <p role="status">{message}</p>
@@ -56,6 +88,12 @@ export default function AccountPage({ createAccount = false }) {
             {createAccount ? "Log in" : "Create account"}
           </Link>
         </p>
+
+        {!createAccount && (
+          <p>
+            <Link to="/">Continue as guest</Link>
+          </p>
+        )}
       </section>
     </main>
   );
