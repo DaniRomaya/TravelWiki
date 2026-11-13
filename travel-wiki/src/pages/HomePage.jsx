@@ -24,7 +24,7 @@ function HomePage() {
         <header className="section-title">
           <h2>Posts</h2>
         </header>
-        <div className="post-conatiner">No Posts</div>
+        <div className="post-container">No Posts</div>
       </div>
       <div className="place-section-container">
         <header className="section-title">
