@@ -222,3 +222,107 @@ body {
 .post-action:hover {
   color: var(--primary-light);
 }
+
+/* Responsive Layout */
+@media (max-width: 1000px) {
+  .page-container {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+
+  .place-section-container {
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 650px) {
+  .page-container {
+    display: flex;
+    flex-direction: column;
+    padding: 0.75rem;
+    gap: 1rem;
+  }
+
+  .nav-menu {
+    position: static;
+    width: 100%;
+  }
+
+  .nav-menu .section-title {
+    margin-bottom: 0.5rem;
+  }
+
+  .button-container {
+    width: 100%;
+  }
+}
+
+.account-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem 1rem;
+}
+
+.account-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 1.5rem;
+  background-color: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+}
+
+.account-card a {
+  color: var(--primary-light);
+}
+
+.account-card > a {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.account-card h1 {
+  margin: 1rem 0;
+  color: var(--primary);
+  font-size: 1.5rem;
+}
+
+.account-form {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.account-form label {
+  display: grid;
+  gap: 0.375rem;
+  font-weight: 600;
+}
+
+.account-form input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--text-muted);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.account-card :focus-visible {
+  outline: 2px solid var(--primary-light);
+  outline-offset: 2px;
+}
+
+.account-card p:not(:empty) {
+  margin-top: 0.875rem;
+}
+
+.account-form .btn-primary {
+  width: 100%;
+  margin-top: 0.5rem;
+  border-radius: 8px;
+  background-color: var(--primary);
+}
+
+.account-form .btn-primary:hover {
+  background-color: var(--primary-hover);
+}

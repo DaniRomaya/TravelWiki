@@ -1,17 +1,7 @@
-import { useEffect, useState } from "react";
-import { House, Plus, Search, User } from "lucide-react";
-import "./Style.css";
-import PostCard from "./components/PostCard";
-import Places from "./pages/Places";
-import Profile from "./pages/Profile";
-
-function getCurrentPage() {
-  const hash = window.location.hash;
-
-  if (hash === "#places") return "places";
-  if (hash === "#profile") return "profile";
-  return "feed";
-}
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import AccountPage from "./pages/AccountPage.jsx";
+import HomePage from "./pages/HomePage.jsx";
+import "./style.css";
 
 function App() {
   const [currentPage, setCurrentPage] = useState(getCurrentPage);
@@ -26,63 +16,16 @@ function App() {
   }, []);
 
   return (
-    <>
-      <header className="app-header">
-        <div className="app-header-content">
-          <h1 className="app-header-title">Travel Wiki</h1>
-        </div>
-      </header>
-
-      <main className="page-container">
-        {currentPage === "feed" && (
-          <section className="post-section-container">
-            <h2>Feed</h2>
-            <PostCard />
-          </section>
-        )}
-
-        {currentPage === "places" && <Places />}
-        {currentPage === "profile" && <Profile />}
-      </main>
-
-      <nav className="app-bottom-bar" aria-label="Main navigation">
-        <a
-          className="bottom-bar-item"
-          href="#feed"
-          aria-current={currentPage === "feed" ? "page" : undefined}
-        >
-          <House size={21} aria-hidden="true" />
-          <span>Feed</span>
-        </a>
-
-        <a
-          className="bottom-bar-item"
-          href="#places"
-          aria-current={currentPage === "places" ? "page" : undefined}
-        >
-          <Search size={21} aria-hidden="true" />
-          <span>Search</span>
-        </a>
-
-        <button
-          className="bottom-bar-item bottom-bar-post"
-          type="button"
-          disabled
-        >
-          <Plus size={21} aria-hidden="true" />
-          <span>Post</span>
-        </button>
-
-        <a
-          className="bottom-bar-item"
-          href="#profile"
-          aria-current={currentPage === "profile" ? "page" : undefined}
-        >
-          <User size={21} aria-hidden="true" />
-          <span>Profile</span>
-        </a>
-      </nav>
-    </>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/login" element={<AccountPage key="login" />} />
+        <Route
+          path="/create-account"
+          element={<AccountPage key="create-account" createAccount />}
+        />
+        <Route path="*" element={<HomePage />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
 
