@@ -1,18 +1,28 @@
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
 import AccountPage from "./pages/AccountPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
+import ProfilePage from "./pages/ProfilePage.jsx";
 import "./style.css";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Show login page first */}
+        <Route path="/" element={<Navigate to="/login" replace />} />
+
         <Route path="/login" element={<AccountPage key="login" />} />
+
         <Route
           path="/create-account"
           element={<AccountPage key="create-account" createAccount />}
         />
-        <Route path="*" element={<HomePage />} />
+
+        <Route path="/home" element={<HomePage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+
+        {/* Redirect unknown URLs to login */}
+        <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </BrowserRouter>
   );

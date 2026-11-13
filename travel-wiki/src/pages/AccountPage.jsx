@@ -1,29 +1,36 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { supabase } from "../supabaseClient.js";
+import { Link } from "react-router-dom";
+import { supabase } from "../supabaseClient";
+import { useNavigate } from "react-router-dom";
 
 export default function AccountPage({ createAccount = false }) {
-  const navigate = useNavigate();
   const [message, setMessage] = useState("");
-  const [signingIn, setSigningIn] = useState(false);
   const title = createAccount ? "Create account" : "Log in";
+
+  const navigate = useNavigate();
 
   async function handleSubmit(event) {
     event.preventDefault();
+    setMessage("");
+
+    const formData = new FormData(event.currentTarget);
+
+    const email = formData.get("email")?.trim();
+    const password = formData.get("password");
 
     if (createAccount) {
-      setMessage("This form is a preview.");
-      return;
-    }
+      const username = formData.get("username");
+      const birthDate = formData.get("birth_date");
 
-    const form = new FormData(event.currentTarget);
-    setMessage("");
-    setSigningIn(true);
-
-    try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: form.get("email").trim(),
-        password: form.get("password"),
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            username,
+            birth_date: birthDate,
+          },
+        },
       });
 
       if (error) {
@@ -31,11 +38,21 @@ export default function AccountPage({ createAccount = false }) {
         return;
       }
 
-      navigate("/", { replace: true });
-    } catch {
-      setMessage("Could not log in. Try again.");
-    } finally {
-      setSigningIn(false);
+      setMessage(
+        "Account created. Check your email if confirmation is required.",
+      );
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (error) {
+        setMessage(error.message);
+        return;
+      }
+
+      navigate("/home");
     }
   }
 
@@ -52,10 +69,14 @@ export default function AccountPage({ createAccount = false }) {
                 Username
                 <input name="username" autoComplete="username" required />
               </label>
-
               <label>
                 Date of birth
-                <input name="birth_date" type="date" autoComplete="bday" required />
+                <input
+                  name="birth_date"
+                  type="date"
+                  autoComplete="bday"
+                  required
+                />
               </label>
             </>
           )}
@@ -75,8 +96,8 @@ export default function AccountPage({ createAccount = false }) {
             />
           </label>
 
-          <button type="submit" className="btn btn-primary" disabled={signingIn}>
-            {signingIn ? "Logging in..." : title}
+          <button type="submit" className="btn btn-primary">
+            {title}
           </button>
         </form>
 
@@ -90,8 +111,8 @@ export default function AccountPage({ createAccount = false }) {
         </p>
 
         {!createAccount && (
-          <p>
-            <Link to="/">Continue as guest</Link>
+          <p className="guest-login">
+            <Link to="/home">Continue as guest</Link>
           </p>
         )}
       </section>
