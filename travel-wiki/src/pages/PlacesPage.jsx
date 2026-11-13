@@ -1,4 +1,3 @@
-
 export default function Places() {
   return (
     <section className="post-section-container">
