@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { House, MapPin, Plane, Plus, UserRound } from "lucide-react";
 import { supabase } from "../supabaseClient";
 
 function HomePage() {
@@ -37,24 +38,35 @@ function HomePage() {
   }
 
   return (
-    <div className="page-container">
-      <div className="nav-menu">
-        <h2 className="section-title">✈️TravelWiki</h2>
-
-        <Link className="nav-link" to="/home">
-          🏠Home
+    <div className="page-container home-layout">
+      <nav className="nav-menu" aria-label="Main navigation">
+        <Link className="home-brand" to="/home">
+          <Plane size={22} aria-hidden="true" />
+          <span>TravelWiki</span>
         </Link>
 
-        <Link className="nav-link" to="/profile">
-          Profile
-        </Link>
+        <NavLink className="nav-link" to="/home" end>
+          <House size={20} aria-hidden="true" />
+          <span>Home</span>
+        </NavLink>
+
+        <NavLink className="nav-link" to="/places">
+          <MapPin size={20} aria-hidden="true" />
+          <span>Places</span>
+        </NavLink>
+
+        <NavLink className="nav-link" to="/profile">
+          <UserRound size={20} aria-hidden="true" />
+          <span>Profile</span>
+        </NavLink>
 
         <button
           type="button"
           className="btn btn-block btn-primary"
           id="post-button"
         >
-          Post
+          <Plus size={18} aria-hidden="true" />
+          <span>New post</span>
         </button>
 
         {isAuthenticated && (
@@ -66,21 +78,25 @@ function HomePage() {
             Logout
           </button>
         )}
-      </div>
+      </nav>
 
-      <div className="post-section-container">
+      <main className="post-section-container">
         <header className="section-title">
-          <h2>Posts</h2>
+          <h2>Feed</h2>
         </header>
-        <div className="post-container">No Posts</div>
-      </div>
+        <div className="post-container home-empty-feed">
+          <p>No posts yet.</p>
+        </div>
+      </main>
 
-      <div className="place-section-container">
+      <aside className="place-section-container">
         <header className="section-title">
-          <h2>Places</h2>
+          <h2>Explore places</h2>
         </header>
-        <div className="place-card-container">No Places Listed</div>
-      </div>
+        <div className="place-card-container home-places-preview">
+          
+        </div>
+      </aside>
     </div>
   );
 }
