@@ -531,6 +531,27 @@ body {
     padding: 0;
     font-size: 0;
   }
+
+  .home-layout.page-container {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .home-layout .nav-menu {
+    position: static;
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .home-layout .nav-link,
+  .home-layout .nav-menu .btn {
+    width: auto;
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+  }
 }
 
 /* Mobile Layout */
@@ -644,30 +665,6 @@ body {
   text-underline-offset: 0.2em;
 }
 
-/* Keep labels visible when the existing stylesheet narrows the sidebar. */
-@media (max-width: 750px) {
-  .home-layout.page-container {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .home-layout .nav-menu {
-    position: static;
-    flex-flow: row wrap;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .home-layout .nav-link,
-  .home-layout .nav-menu .btn {
-    width: auto;
-    margin: 0;
-    padding: 0.5rem 0.75rem;
-    font-size: 0.875rem;
-  }
-}
-
 .places-page {
   display: grid;
   gap: 1rem;
@@ -712,4 +709,175 @@ body {
 
 .add-place-form button {
   justify-self: start;
+}
+
+.places-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.places-heading-actions a {
+  text-decoration: none;
+}
+
+.management-filters,
+.management-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.management-filters {
+  margin-bottom: 1rem;
+}
+
+.management-filters .btn {
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-main);
+  color: var(--primary);
+}
+
+.management-filters .btn[aria-pressed="true"] {
+  background-color: var(--primary);
+  color: white;
+}
+
+.management-search,
+.management-edit-form label {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.management-search {
+  margin-bottom: 1rem;
+}
+
+.management-search input,
+.management-edit-form input {
+  width: 100%;
+  padding: 0.65rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font: inherit;
+}
+
+.management-edit-form {
+  display: grid;
+  gap: 1rem;
+  margin-block: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background-color: var(--bg-main);
+}
+
+.management-edit-form fieldset {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  border: 0;
+}
+
+.management-place-list {
+  margin-top: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.management-place-list .place-card {
+  padding: 1rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.management-place-list .btn {
+  margin-top: 0.75rem;
+}
+
+.management-delete-button {
+  margin-left: auto;
+  background-color: #a83232;
+  color: white;
+}
+
+.management-delete-button:hover {
+  background-color: #862828;
+}
+
+.management-delete-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.places-page.places-directory {
+  width: 100%;
+  max-width: 1200px;
+}
+
+.places-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  align-items: start;
+  gap: 1.5rem;
+}
+
+.my-suggestions-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background-color: var(--bg-panel);
+}
+
+.my-suggestions-panel > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.my-suggestions-panel h2 {
+  color: var(--primary);
+  font-size: 1.1rem;
+}
+
+.my-suggestions-content {
+  padding: 1rem;
+}
+
+.my-suggestions-list {
+  padding: 0;
+  list-style: none;
+}
+
+.my-suggestions-list li {
+  padding-block: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.my-suggestions-list li + li {
+  border-top: 1px solid var(--border-color);
+}
+
+.my-suggestions-list h3 {
+  color: var(--primary);
+  font-size: 1rem;
+}
+
+.suggestion-status {
+  margin-top: 0.4rem;
+  color: var(--primary);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+@media (max-width: 850px) {
+  .places-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.my-suggestions-panel > .section-title {
+  padding: 1rem;
 }
