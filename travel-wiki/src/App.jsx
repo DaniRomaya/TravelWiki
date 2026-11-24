@@ -24,7 +24,7 @@ function App() {
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/places" element={<PlacesPage />} />
         <Route path="/manage-places" element={<PlacesManagementPage />} />
-        
+
         {/* Redirect unknown URLs to login */}
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>

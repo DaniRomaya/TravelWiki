@@ -25,17 +25,12 @@ export default function ProfilePage() {
         const currentUser = authData.user;
         setUser(currentUser);
 
-        console.log("Logged-in user ID:", currentUser.id);
-
         // Retrieve the user's profile
         const { data: profileData, error: profileError } = await supabase
           .from("PROFILE")
           .select("*")
           .eq("User_ID", currentUser.id)
           .maybeSingle();
-
-        console.log("Profile data:", profileData);
-        console.log("Profile error:", profileError);
 
         if (profileError) {
           setError(profileError.message);
@@ -49,10 +44,16 @@ export default function ProfilePage() {
 
         setProfile(profileData);
 
-        // Retrieve posts associated with this user
+        // Retrieve the user's posts, places, and photos
         const { data: postData, error: postError } = await supabase
           .from("POST")
-          .select("*")
+          .select(
+            `
+              *,
+              PLACE (Place_Name),
+              PHOTO (Photo_ID, File_Ref)
+            `,
+          )
           .eq("User_ID", currentUser.id)
           .order("Created_At", { ascending: false });
 
@@ -117,8 +118,38 @@ export default function ProfilePage() {
                 </div>
               </div>
 
+              {/* Place name */}
+              <div className="post-place">
+                <span>{post.PLACE?.Place_Name || "Unknown Place"}</span>
+              </div>
+
+              {/* Rating */}
+              <div className="post-rating">
+                {"⭐".repeat(Number(post.Rating) || 0)}
+                <span>{post.Rating}/5</span>
+              </div>
+
+              {/* Description */}
               <div className="post-content">
                 <p>{post.Description}</p>
+              </div>
+
+              {/* Post images */}
+              <div className="post-images">
+                {post.PHOTO?.map((photo) => {
+                  const { data } = supabase.storage
+                    .from("Post_Images")
+                    .getPublicUrl(photo.File_Ref);
+
+                  return (
+                    <img
+                      key={photo.Photo_ID}
+                      src={data.publicUrl}
+                      alt={`Photo for ${post.PLACE?.Place_Name || "post"}`}
+                      className="post-image"
+                    />
+                  );
+                })}
               </div>
             </article>
           ))

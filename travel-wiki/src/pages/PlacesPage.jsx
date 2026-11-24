@@ -55,9 +55,7 @@ export default function PlacesPage() {
       if (!active) return;
 
       setUserId(
-        session?.user && !session.user.is_anonymous
-          ? session.user.id
-          : null
+        session?.user && !session.user.is_anonymous ? session.user.id : null,
       );
       setIsModerator(false);
 
@@ -81,9 +79,7 @@ export default function PlacesPage() {
       setSuggestionsResult(null);
 
       try {
-        const { data, error } = await supabase.rpc(
-          "list_my_suggested_places"
-        );
+        const { data, error } = await supabase.rpc("list_my_suggested_places");
 
         if (!active) return;
 
@@ -261,11 +257,8 @@ export default function PlacesPage() {
                 {submitting ? "Submitting…" : "Submit for review"}
               </button>
 
-              {submissionMessage && (
-                <p role="status">{submissionMessage}</p>
-              )}
+              {submissionMessage && <p role="status">{submissionMessage}</p>}
             </form>
-
             <label htmlFor="place-search">Search places</label>{" "}
             <input
               id="place-search"
@@ -274,20 +267,17 @@ export default function PlacesPage() {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
-
             {loading && <p role="status">Loading places…</p>}
             {errorMessage && <p role="alert">{errorMessage}</p>}
-
-            {!loading && !errorMessage && (
-              places.length > 0 ? (
+            {!loading &&
+              !errorMessage &&
+              (places.length > 0 ? (
                 <ul>
                   {places.map((place) => (
                     <li key={place.Place_ID} className="place-card">
                       <h3>{place.Place_Name}</h3>
                       <p>
-                        {[place.City, place.Country]
-                          .filter(Boolean)
-                          .join(", ")}
+                        {[place.City, place.Country].filter(Boolean).join(", ")}
                       </p>
                       {place.Address && <p>{place.Address}</p>}
                     </li>
@@ -299,8 +289,7 @@ export default function PlacesPage() {
                     ? "No places match your search."
                     : "No approved places yet."}
                 </p>
-              )
-            )}
+              ))}
           </div>
         </section>
 
@@ -345,9 +334,7 @@ export default function PlacesPage() {
                   <li key={place.Place_ID}>
                     <h3>{place.Place_Name}</h3>
                     <p>
-                      {[place.City, place.Country]
-                        .filter(Boolean)
-                        .join(", ")}
+                      {[place.City, place.Country].filter(Boolean).join(", ")}
                     </p>
                     <p className="suggestion-status">
                       {statusLabels[place.status] || "Status unavailable"}
