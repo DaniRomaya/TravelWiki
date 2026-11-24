@@ -2,6 +2,8 @@ import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
 import AccountPage from "./pages/AccountPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
+import PlacesPage from "./pages/PlacesPage.jsx";
+import PlacesManagementPage from "./pages/PlacesManagementPage.jsx";
 import "./style.css";
 
 function App() {
@@ -20,6 +22,8 @@ function App() {
 
         <Route path="/home" element={<HomePage />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/places" element={<PlacesPage />} />
+        <Route path="/manage-places" element={<PlacesManagementPage />} />
 
         {/* Redirect unknown URLs to login */}
         <Route path="*" element={<Navigate to="/login" replace />} />

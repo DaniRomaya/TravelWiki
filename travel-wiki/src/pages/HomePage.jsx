@@ -1,10 +1,232 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { House, MapPin, Plane, Plus, UserRound } from "lucide-react";
 import { supabase } from "../supabaseClient";
+import PostCard from "../components/PostCard";
 
 function HomePage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const navigate = useNavigate();
+  const [showModal, setShowModal] = useState(false);
+  const [selectedImages, setSelectedImages] = useState([]);
+  const [posts, setPosts] = useState([]);
+  const [description, setDescription] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [places, setPlaces] = useState([]);
+  const [placeId, setPlaceId] = useState("");
+  const [rating, setRating] = useState("");
+
+  useEffect(() => {
+    loadPosts();
+    loadPlaces();
+  }, []);
+
+  async function loadPosts() {
+    const { data, error } = await supabase
+      .from("POST")
+      .select(
+        `
+      *,
+      PROFILE!POST_User_ID_fkey (Username),
+      PLACE (Place_Name),
+      PHOTO (Photo_ID, File_Ref)
+    `,
+      )
+      .order("Created_At", { ascending: false });
+
+    if (error) {
+      console.error("Error loading posts:", error.message);
+      return;
+    }
+
+    setPosts(data || []);
+  }
+
+  async function loadPlaces() {
+    const { data, error } = await supabase
+      .from("PLACE")
+      .select("*")
+      .order("Place_Name", { ascending: true });
+
+    if (error) {
+      console.error("Error loading places:", error.message);
+      return;
+    }
+
+    setPlaces(data || []);
+  }
+
+  function handleImageChange(event) {
+    const files = Array.from(event.target.files);
+
+    if (files.length === 0) {
+      return;
+    }
+
+    // Make sure all selected files are images
+    const invalidFiles = files.filter(
+      (file) => !file.type.startsWith("image/"),
+    );
+
+    if (invalidFiles.length > 0) {
+      alert("Please select image files only.");
+      event.target.value = "";
+      return;
+    }
+
+    // Add newly selected images to the existing selection
+    setSelectedImages((previousImages) => {
+      const combinedImages = [...previousImages, ...files];
+
+      // Remove duplicate selections
+      const uniqueImages = combinedImages.filter(
+        (file, index, array) =>
+          array.findIndex(
+            (other) =>
+              other.name === file.name &&
+              other.size === file.size &&
+              other.lastModified === file.lastModified,
+          ) === index,
+      );
+
+      if (uniqueImages.length > 4) {
+        alert("You can only upload a maximum of 4 pictures.");
+        return previousImages;
+      }
+
+      return uniqueImages;
+    });
+
+    // Allow the user to select the same file again if needed
+    event.target.value = "";
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+
+    if (!rating) {
+      alert("Please rate this place from 1 to 5 stars.");
+      return;
+    }
+
+    if (!placeId) {
+      alert("Please select a place for your post.");
+      return;
+    }
+
+    if (!description.trim()) {
+      alert("Please enter a description.");
+      return;
+    }
+
+    if (selectedImages.length < 1 || selectedImages.length > 4) {
+      alert("Please select between 1 and 4 pictures.");
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    const uploadedPaths = [];
+
+    let stage = "Getting logged-in user";
+
+    try {
+      // Get the currently logged-in user
+      stage = "Getting logged-in user";
+      const { data: authData, error: authError } =
+        await supabase.auth.getUser();
+
+      if (authError || !authData.user) {
+        alert("You must log in to create a post.");
+        return;
+      }
+
+      const user = authData.user;
+
+      stage = "Inserting post";
+
+      const { data: postData, error: postError } = await supabase
+        .from("POST")
+        .insert([
+          {
+            User_ID: user.id,
+            Place_ID: Number(placeId),
+            Description: description.trim(),
+            Rating: Number(rating),
+          },
+        ])
+        .select('"Post_ID"')
+        .single();
+
+      console.log("Post data:", postData);
+      console.log("Post error:", postError);
+
+      if (postError) {
+        throw postError;
+      }
+
+      if (!postData || postData.Post_ID == null) {
+        throw new Error("Post was inserted, but no Post_ID was returned.");
+      }
+
+      console.log("Inserted post:", postData);
+
+      // 2. Upload the selected images to Supabase Storage
+      const photoRecords = [];
+
+      for (const file of selectedImages) {
+        stage = "Uploading image";
+        const filePath = `${user.id}/${crypto.randomUUID()}-${file.name}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from("Post_Images")
+          .upload(filePath, file);
+
+        if (uploadError) {
+          throw uploadError;
+        }
+
+        uploadedPaths.push(filePath);
+
+        photoRecords.push({
+          Post_ID: postData.Post_ID,
+          File_Ref: filePath,
+        });
+      }
+      stage = "Saving photo records";
+      // 3. Insert the image paths into the photo table
+      const { error: photoError } = await supabase
+        .from("PHOTO")
+        .insert(photoRecords);
+
+      if (photoError) {
+        throw photoError;
+      }
+
+      stage = "Refreshing feed";
+
+      // 4. Refresh the feed so the new post appears
+      await loadPosts();
+
+      // 5. Reset the form and close the modal
+      setDescription("");
+      setSelectedImages([]);
+      setPlaceId("");
+      setRating("");
+      setShowModal(false);
+    } catch (error) {
+      console.error("Post submission error:", error.message);
+
+      // Remove uploaded images if the submission fails
+      if (uploadedPaths.length > 0) {
+        await supabase.storage.from("Post_Images").remove(uploadedPaths);
+      }
+
+      alert("Unable to create your post: " + error.message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
 
   useEffect(() => {
     // Check whether a user is currently logged in
@@ -37,24 +259,36 @@ function HomePage() {
   }
 
   return (
-    <div className="page-container">
-      <div className="nav-menu">
-        <h2 className="section-title">✈️TravelWiki</h2>
-
-        <Link className="nav-link" to="/home">
-          🏠Home
+    <div className="page-container home-layout">
+      <nav className="nav-menu" aria-label="Main navigation">
+        <Link className="home-brand" to="/home">
+          <Plane size={22} aria-hidden="true" />
+          <span>TravelWiki</span>
         </Link>
 
-        <Link className="nav-link" to="/profile">
-          Profile
-        </Link>
+        <NavLink className="nav-link" to="/home" end>
+          <House size={20} aria-hidden="true" />
+          <span>Home</span>
+        </NavLink>
+
+        <NavLink className="nav-link" to="/places">
+          <MapPin size={20} aria-hidden="true" />
+          <span>Places</span>
+        </NavLink>
+
+        <NavLink className="nav-link" to="/profile">
+          <UserRound size={20} aria-hidden="true" />
+          <span>Profile</span>
+        </NavLink>
 
         <button
           type="button"
           className="btn btn-block btn-primary"
           id="post-button"
+          onClick={() => setShowModal(true)}
         >
-          Post
+          <Plus size={18} aria-hidden="true" />
+          <span>New post</span>
         </button>
 
         {isAuthenticated && (
@@ -66,21 +300,143 @@ function HomePage() {
             Logout
           </button>
         )}
-      </div>
+      </nav>
 
-      <div className="post-section-container">
+      <main className="post-section-container">
         <header className="section-title">
-          <h2>Posts</h2>
+          <h2>Feed</h2>
         </header>
-        <div className="post-container">No Posts</div>
-      </div>
+        <div className="post-container">
+          {posts.length === 0 ? (
+            <p>No posts yet.</p>
+          ) : (
+            posts.map((post) => <PostCard key={post.Post_ID} post={post} />)
+          )}
+        </div>
+      </main>
 
-      <div className="place-section-container">
+      <aside className="place-section-container">
         <header className="section-title">
-          <h2>Places</h2>
+          <h2>Explore places</h2>
         </header>
-        <div className="place-card-container">No Places Listed</div>
-      </div>
+        <div className="place-card-container home-places-preview"></div>
+      </aside>
+
+      {showModal && (
+        <div className="modal-overlay">
+          <div className="modal-content">
+            <button
+              type="button"
+              className="modal-close"
+              onClick={() => setShowModal(false)}
+              aria-label="Close modal"
+            >
+              ×
+            </button>
+
+            <h2>Create a Post</h2>
+
+            <form onSubmit={handleSubmit}>
+              <label>
+                Select a Place
+                <select
+                  value={placeId}
+                  onChange={(event) => setPlaceId(event.target.value)}
+                  required
+                >
+                  <option value="">Choose a place</option>
+
+                  {places.map((place) => (
+                    <option key={place.Place_ID} value={place.Place_ID}>
+                      {place.Place_Name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label>
+                Rate this Place (1–5)
+                <input
+                  type="number"
+                  min="1"
+                  max="5"
+                  step="0.1"
+                  value={rating}
+                  onChange={(event) => setRating(event.target.value)}
+                  placeholder="Enter a rating from 1 to 5"
+                  required
+                />
+              </label>
+
+              <label>
+                Description
+                <textarea
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                  placeholder="What would you like to share?"
+                  required
+                />
+              </label>
+
+              <div className="image-upload-section">
+                <label>Add Pictures (1–4 required)</label>
+
+                <label htmlFor="image-upload" className="btn btn-primary">
+                  Choose Images
+                </label>
+
+                <input
+                  id="image-upload"
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleImageChange}
+                  hidden
+                />
+
+                <p>
+                  {selectedImages.length === 0
+                    ? "No images selected"
+                    : `${selectedImages.length} of 4 images selected`}
+                </p>
+
+                <div className="selected-image-list">
+                  {selectedImages.map((file, index) => (
+                    <div
+                      key={`${file.name}-${file.lastModified}`}
+                      className="selected-image"
+                    >
+                      <img
+                        src={URL.createObjectURL(file)}
+                        alt={`Selected picture ${index + 1}`}
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSelectedImages((previousImages) =>
+                            previousImages.filter((_, i) => i !== index),
+                          )
+                        }
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? "Creating Post..." : "Submit Post"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
