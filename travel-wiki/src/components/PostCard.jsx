@@ -86,28 +86,11 @@ function PostCard({ post }) {
 
     setLikeBusy(true);
 
-    let result;
-
-    if (likedByMe) {
-      // Unlike: delete my row for this post
-      result = await supabase
-        .from("POST_LIKE")
-        .delete()
-        .eq("Post_ID", post.Post_ID)
-        .eq("User_ID", userId);
-    } else {
-      // Like: add my row. The primary key (Post_ID, User_ID) blocks duplicates.
-      result = await supabase
-        .from("POST_LIKE")
-        .insert([{ Post_ID: post.Post_ID, User_ID: userId }]);
-    }
-
-    let error = result.error;
-
-    // 23505 = duplicate key: I already liked it, so nothing is wrong
-    if (!likedByMe && error?.code === "23505") {
-      error = null;
-    }
+    // Call the stored procedure LikeUnlikePost.
+    // It adds my like, or removes it if I already liked the post.
+    const { error } = await supabase.rpc("like_unlike_post", {
+      p_post_id: post.Post_ID,
+    });
 
     if (error) {
       console.error("Like error:", error.message);
@@ -153,6 +136,7 @@ function PostCard({ post }) {
 
     const body = commentText.trim();
 
+    // Quick checks here; the stored procedure checks again in the database
     if (!body) {
       alert("Please write a comment first.");
       return;
@@ -165,10 +149,11 @@ function PostCard({ post }) {
 
     setCommentBusy(true);
 
-    // Add one row to COMMENT. The database fills Comment_ID and Created_At.
-    const { error } = await supabase
-      .from("COMMENT")
-      .insert([{ Post_ID: post.Post_ID, User_ID: userId, Body: body }]);
+    // Call the stored procedure CommentOnPost. It returns the new Comment_ID.
+    const { error } = await supabase.rpc("comment_on_post", {
+      p_post_id: post.Post_ID,
+      p_body: body,
+    });
 
     if (error) {
       console.error("Comment error:", error.message);
