@@ -13,6 +13,11 @@ function HomePage() {
   const [description, setDescription] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [places, setPlaces] = useState([]);
+  const [placesLoading, setPlacesLoading] = useState(true);
+  const [placesError, setPlacesError] = useState("");
+  const [topPlaces, setTopPlaces] = useState([]);
+  const [topPlacesLoading, setTopPlacesLoading] = useState(true);
+  const [topPlacesError, setTopPlacesError] = useState("");
   const [placeId, setPlaceId] = useState("");
   const [rating, setRating] = useState("");
 
@@ -20,6 +25,12 @@ function HomePage() {
     loadPosts();
     loadPlaces();
   }, []);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      loadTopPlaces();
+    }
+  }, [isAuthenticated]);
 
   async function loadPosts() {
     const { data, error } = await supabase
@@ -43,17 +54,54 @@ function HomePage() {
   }
 
   async function loadPlaces() {
-    const { data, error } = await supabase
-      .from("PLACE")
-      .select("*")
-      .order("Place_Name", { ascending: true });
+    setPlacesLoading(true);
+    setPlacesError("");
 
-    if (error) {
+    try {
+      const { data, error } = await supabase
+        .from("PLACE")
+        .select("Place_ID, Place_Name, City, Country")
+        .eq("status", "approved")
+        .order("Place_Name", { ascending: true });
+
+      if (error) {
+        throw error;
+      }
+
+      setPlaces(data ?? []);
+    } catch (error) {
       console.error("Error loading places:", error.message);
-      return;
+      setPlaces([]);
+      setPlacesError("Could not load places.");
+    } finally {
+      setPlacesLoading(false);
     }
+  }
 
-    setPlaces(data || []);
+  async function loadTopPlaces() {
+    setTopPlacesLoading(true);
+    setTopPlacesError("");
+
+    try {
+      const { data, error } = await supabase.rpc(
+        "find_top_rated_places",
+        {
+          city: "",
+          country: "",
+          number_of_places: 5,
+        }
+      );
+
+      if (error) throw error;
+
+      setTopPlaces(data ?? []);
+    } catch (error) {
+      console.error("Could not load top places:", error.message);
+      setTopPlaces([]);
+      setTopPlacesError("Could not load top-rated places.");
+    } finally {
+      setTopPlacesLoading(false);
+    }
   }
 
   function handleImageChange(event) {
@@ -207,6 +255,7 @@ function HomePage() {
 
       // 4. Refresh the feed so the new post appears
       await loadPosts();
+      await loadTopPlaces();
 
       // 5. Reset the form and close the modal
       setDescription("");
@@ -317,9 +366,42 @@ function HomePage() {
 
       <aside className="place-section-container">
         <header className="section-title">
-          <h2>Explore places</h2>
+          <h2>Top-rated places</h2>
         </header>
-        <div className="place-card-container home-places-preview"></div>
+
+        <div className="place-card-container home-places-preview">
+          {!isAuthenticated ? (
+            <p>
+              <Link to="/login">Log in</Link> to view top-rated places.
+            </p>
+          ) : topPlacesLoading ? (
+            <p role="status">Loading places…</p>
+          ) : topPlacesError ? (
+            <p role="alert">{topPlacesError}</p>
+          ) : topPlaces.length === 0 ? (
+            <p>No rated places yet.</p>
+          ) : (
+            <ul className="explore-places-list">
+              {topPlaces.map((place) => (
+                <li key={place.Place_ID} className="place-card">
+                  <h3>{place.Place_Name}</h3>
+
+                  <p>
+                    {[place.City, place.Country].filter(Boolean).join(", ")}
+                  </p>
+
+                  <p className="place-rating">
+                    <span aria-hidden="true">★ </span>
+                    {Number(place.average_rating).toFixed(1)} / 5
+                    {" · "}
+                    {place.rating_count}{" "}
+                    {Number(place.rating_count) === 1 ? "rating" : "ratings"}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </aside>
 
       {showModal && (
