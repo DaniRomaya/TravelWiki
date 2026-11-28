@@ -83,14 +83,11 @@ function HomePage() {
     setTopPlacesError("");
 
     try {
-      const { data, error } = await supabase.rpc(
-        "find_top_rated_places",
-        {
-          city: "",
-          country: "",
-          number_of_places: 5,
-        }
-      );
+      const { data, error } = await supabase.rpc("find_top_rated_places", {
+        city: "",
+        country: "",
+        number_of_places: 5,
+      });
 
       if (error) throw error;
 
@@ -193,31 +190,27 @@ function HomePage() {
 
       stage = "Inserting post";
 
-      const { data: postData, error: postError } = await supabase
-        .from("POST")
-        .insert([
-          {
-            User_ID: user.id,
-            Place_ID: Number(placeId),
-            Description: description.trim(),
-            Rating: Number(rating),
-          },
-        ])
-        .select('"Post_ID"')
-        .single();
+      // Call the create_post database function
+      const { data: postId, error: postError } = await supabase.rpc(
+        "create_post",
+        {
+          p_user_id: user.id,
+          p_place_id: Number(placeId),
+          p_rating: Number(rating),
+          p_description: description.trim(),
+        },
+      );
 
-      console.log("Post data:", postData);
+      console.log("Post ID:", postId);
       console.log("Post error:", postError);
 
       if (postError) {
         throw postError;
       }
 
-      if (!postData || postData.Post_ID == null) {
+      if (postId == null) {
         throw new Error("Post was inserted, but no Post_ID was returned.");
       }
-
-      console.log("Inserted post:", postData);
 
       // 2. Upload the selected images to Supabase Storage
       const photoRecords = [];
@@ -237,7 +230,7 @@ function HomePage() {
         uploadedPaths.push(filePath);
 
         photoRecords.push({
-          Post_ID: postData.Post_ID,
+          Post_ID: postId,
           File_Ref: filePath,
         });
       }
@@ -325,7 +318,10 @@ function HomePage() {
           <span>Places</span>
         </NavLink>
 
-        <NavLink className="nav-link" to="/profile">
+        <NavLink
+          className="nav-link"
+          to={isAuthenticated ? "/profile" : "/login"}
+        >
           <UserRound size={20} aria-hidden="true" />
           <span>Profile</span>
         </NavLink>
@@ -334,7 +330,14 @@ function HomePage() {
           type="button"
           className="btn btn-block btn-primary"
           id="post-button"
-          onClick={() => setShowModal(true)}
+          onClick={() => {
+            if (!isAuthenticated) {
+              alert("You must log in to create a post.");
+              return;
+            }
+
+            setShowModal(true);
+          }}
         >
           <Plus size={18} aria-hidden="true" />
           <span>New post</span>
@@ -359,7 +362,19 @@ function HomePage() {
           {posts.length === 0 ? (
             <p>No posts yet.</p>
           ) : (
-            posts.map((post) => <PostCard key={post.Post_ID} post={post} />)
+            posts.map((post) => (
+              <PostCard
+                key={post.Post_ID}
+                post={post}
+                onDelete={(deletedPostId) => {
+                  setPosts((previousPosts) =>
+                    previousPosts.filter(
+                      (item) => item.Post_ID !== deletedPostId,
+                    ),
+                  );
+                }}
+              />
+            ))
           )}
         </div>
       </main>
@@ -392,8 +407,7 @@ function HomePage() {
 
                   <p className="place-rating">
                     <span aria-hidden="true">★ </span>
-                    {Number(place.average_rating).toFixed(1)} / 5
-                    {" · "}
+                    {Number(place.average_rating).toFixed(1)} / 5{" · "}
                     {place.rating_count}{" "}
                     {Number(place.rating_count) === 1 ? "rating" : "ratings"}
                   </p>

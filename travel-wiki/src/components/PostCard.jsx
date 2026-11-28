@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Heart, MessageCircle } from "lucide-react";
+import { Heart, MessageCircle, Trash2 } from "lucide-react";
 import { supabase } from "../supabaseClient";
 
 // Same limit as the database check on COMMENT."Body"
@@ -28,7 +28,7 @@ const styles = {
   },
 };
 
-function PostCard({ post }) {
+function PostCard({ post, onDelete }) {
   const [userId, setUserId] = useState(null); // null means guest
 
   // Likes: each like is one row in POST_LIKE (Post_ID + User_ID)
@@ -41,6 +41,9 @@ function PostCard({ post }) {
   const [showComments, setShowComments] = useState(false);
   const [commentText, setCommentText] = useState("");
   const [commentBusy, setCommentBusy] = useState(false);
+
+  // Delete post use state
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   // Find out who is logged in
   useEffect(() => {
@@ -166,13 +169,78 @@ function PostCard({ post }) {
     setCommentBusy(false);
   }
 
+  async function handleDeletePost() {
+    if (!userId || userId !== post.User_ID) {
+      alert("You can only delete your own posts.");
+      return;
+    }
+
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this post? Its comments, likes, and photos will also be deleted.",
+    );
+
+    if (!confirmed || deleteBusy) return;
+
+    setDeleteBusy(true);
+
+    try {
+      // 1. Get image paths before the PHOTO records are cascade-deleted
+      const { data: photos, error: photoFetchError } = await supabase
+        .from("PHOTO")
+        .select("File_Ref")
+        .eq("Post_ID", post.Post_ID);
+
+      if (photoFetchError) throw photoFetchError;
+
+      const imagePaths = (photos || [])
+        .map((photo) => photo.File_Ref)
+        .filter(Boolean);
+
+      // 2. Call the delete_post database function
+      const { data: deletedPostId, error: deleteError } = await supabase.rpc(
+        "delete_post",
+        {
+          p_post_id: post.Post_ID,
+        },
+      );
+
+      if (deleteError) throw deleteError;
+
+      if (deletedPostId == null) {
+        throw new Error("The post could not be deleted.");
+      }
+
+      // 3. Delete the actual image files from Supabase Storage
+      if (imagePaths.length > 0) {
+        const { error: storageError } = await supabase.storage
+          .from("Post_Images")
+          .remove(imagePaths);
+
+        if (storageError) {
+          console.error("Image cleanup error:", storageError.message);
+          alert("Post deleted, but some image files could not be removed.");
+        }
+      }
+
+      // 4. Remove the post from the feed or profile
+      if (onDelete) {
+        onDelete(deletedPostId);
+      }
+    } catch (error) {
+      console.error("Post deletion error:", error.message);
+      alert("Unable to delete post: " + error.message);
+    } finally {
+      setDeleteBusy(false);
+    }
+  }
+
   return (
     <article className="post-card" key={post.Post_ID}>
       <div className="post-header">
         <div className="post-user-info">
-          <span className="post-username">
-            {post.PROFILE?.Username || "Unknown User"}
-          </span>
+          <Link className="post-username" to={`/profile/${post.User_ID}`}>
+            {post.PROFILE?.Username || "User"}
+          </Link>
 
           <span className="post-handle">
             {post.Created_At
@@ -180,6 +248,20 @@ function PostCard({ post }) {
               : ""}
           </span>
         </div>
+
+        {userId === post.User_ID && userId !== null && (
+          <button
+            type="button"
+            className="delete-post-btn"
+            onClick={handleDeletePost}
+            disabled={deleteBusy}
+            aria-label="Delete post"
+            title="Delete post"
+          >
+            <Trash2 size={16} />
+            <span>{deleteBusy ? "Deleting..." : "Delete"}</span>
+          </button>
+        )}
       </div>
 
       <div className="post-place">

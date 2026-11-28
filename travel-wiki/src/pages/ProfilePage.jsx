@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { supabase } from "../supabaseClient";
+import PostCard from "../components/PostCard";
 
 export default function ProfilePage() {
   const [user, setUser] = useState(null);
@@ -9,62 +10,48 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const { userId } = useParams();
   const navigate = useNavigate();
 
   useEffect(() => {
     async function loadProfile() {
       try {
+        setLoading(true);
+        setError("");
+
         const { data: authData, error: authError } =
           await supabase.auth.getUser();
 
-        if (authError || !authData.user) {
+        if (authError) throw authError;
+
+        const currentUser = authData?.user || null;
+        setUser(currentUser);
+
+        // Use the URL's user ID, or the logged-in user's ID.
+        const profileId = userId || currentUser?.id;
+
+        if (!profileId) {
           navigate("/login", { replace: true });
           return;
         }
 
-        const currentUser = authData.user;
-        setUser(currentUser);
+        // Retrieve the profile and posts through the database function.
+        const { data, error: profileError } = await supabase.rpc(
+          "view_profile",
+          { p_user_id: profileId },
+        );
 
-        // Retrieve the user's profile
-        const { data: profileData, error: profileError } = await supabase
-          .from("PROFILE")
-          .select("*")
-          .eq("User_ID", currentUser.id)
-          .maybeSingle();
+        if (profileError) throw profileError;
 
-        if (profileError) {
-          setError(profileError.message);
+        if (!data) {
+          setError("This profile could not be found.");
           return;
         }
 
-        if (!profileData) {
-          setError("No matching profile was found.");
-          return;
-        }
-
-        setProfile(profileData);
-
-        // Retrieve the user's posts, places, and photos
-        const { data: postData, error: postError } = await supabase
-          .from("POST")
-          .select(
-            `
-              *,
-              PLACE (Place_Name),
-              PHOTO (Photo_ID, File_Ref)
-            `,
-          )
-          .eq("User_ID", currentUser.id)
-          .order("Created_At", { ascending: false });
-
-        if (postError) {
-          setError(postError.message);
-          return;
-        }
-
-        setPosts(postData || []);
+        setProfile(data.profile);
+        setPosts(data.posts || []);
       } catch (error) {
-        console.error("Unexpected error:", error);
+        console.error("Error loading profile:", error);
         setError(error.message);
       } finally {
         setLoading(false);
@@ -72,7 +59,7 @@ export default function ProfilePage() {
     }
 
     loadProfile();
-  }, [navigate]);
+  }, [userId, navigate]);
 
   if (loading) {
     return <main className="profile-page">Loading profile...</main>;
@@ -81,6 +68,8 @@ export default function ProfilePage() {
   if (error) {
     return <main className="profile-page">Error: {error}</main>;
   }
+
+  const isOwnProfile = user?.id === profile?.User_ID;
 
   return (
     <main className="profile-page">
@@ -93,7 +82,7 @@ export default function ProfilePage() {
 
         <h1>{profile?.Username || "User"}</h1>
 
-        <p>{user?.email}</p>
+        {isOwnProfile && <p>{user?.email}</p>}
 
         <p>{posts.length} Posts</p>
       </section>
@@ -102,56 +91,20 @@ export default function ProfilePage() {
         <h2>Posts</h2>
 
         {posts.length === 0 ? (
-          <p className="empty-posts">You haven't created any posts yet.</p>
+          <p className="empty-posts">This user hasn't created any posts yet.</p>
         ) : (
           posts.map((post) => (
-            <article className="post-card" key={post.Post_ID}>
-              <div className="post-header">
-                <div className="post-user-info">
-                  <span className="post-username">{profile?.Username}</span>
-
-                  <span className="post-handle">
-                    {post.Created_At
-                      ? new Date(post.Created_At).toLocaleDateString()
-                      : ""}
-                  </span>
-                </div>
-              </div>
-
-              {/* Place name */}
-              <div className="post-place">
-                <span>{post.PLACE?.Place_Name || "Unknown Place"}</span>
-              </div>
-
-              {/* Rating */}
-              <div className="post-rating">
-                {"⭐".repeat(Number(post.Rating) || 0)}
-                <span>{post.Rating}/5</span>
-              </div>
-
-              {/* Description */}
-              <div className="post-content">
-                <p>{post.Description}</p>
-              </div>
-
-              {/* Post images */}
-              <div className="post-images">
-                {post.PHOTO?.map((photo) => {
-                  const { data } = supabase.storage
-                    .from("Post_Images")
-                    .getPublicUrl(photo.File_Ref);
-
-                  return (
-                    <img
-                      key={photo.Photo_ID}
-                      src={data.publicUrl}
-                      alt={`Photo for ${post.PLACE?.Place_Name || "post"}`}
-                      className="post-image"
-                    />
-                  );
-                })}
-              </div>
-            </article>
+            <PostCard
+              key={post.Post_ID}
+              post={post}
+              onDelete={(deletedPostId) => {
+                setPosts((previousPosts) =>
+                  previousPosts.filter(
+                    (item) => item.Post_ID !== deletedPostId,
+                  ),
+                );
+              }}
+            />
           ))
         )}
       </section>

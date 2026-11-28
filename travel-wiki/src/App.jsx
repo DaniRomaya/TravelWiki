@@ -22,6 +22,7 @@ function App() {
 
         <Route path="/home" element={<HomePage />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/profile/:userId" element={<ProfilePage />} />
         <Route path="/places" element={<PlacesPage />} />
         <Route path="/manage-places" element={<PlacesManagementPage />} />
 
