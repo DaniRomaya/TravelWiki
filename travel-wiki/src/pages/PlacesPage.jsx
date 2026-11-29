@@ -245,8 +245,8 @@ export default function PlacesPage() {
               </label>
 
               <label>
-                Address (optional)
-                <input name="address" />
+                Address
+                <input name="address" required />
               </label>
 
               <button
